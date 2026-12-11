@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {buildServer,normalize,validateAnalysis} from './server.mjs';
+import {buildServer,normalize,validateAnalysis,runPanel} from './server.mjs';
 
 test('preserves observation time, missing and aged labels',()=>{
   const now=Date.parse('2026-01-05T15:00:00Z');
@@ -17,6 +17,24 @@ test('validates structured research only',()=>{
   assert.deepEqual(validateAnalysis(value),value);
   assert.throws(()=>validateAnalysis({...value,unexpected:'extra'}));
   assert.throws(()=>validateAnalysis({...value,evidence:''}));
+});
+test('three independent models receive identical evidence; partial failure stays local',async ()=>{
+  const input={symbol:'AAPL',price:9};
+  const requests=[];
+  const value={bias:'insufficient',evidence:'观测有限',countercase:'尚未证实',uncertainty:'单市场'};
+  const rows=await runPanel(input,async (url,opts)=>{
+    assert.equal(url,'http://127.0.0.1:11434/api/generate');
+    const body=JSON.parse(opts.body);
+    requests.push(body);
+    if(requests.length===2)throw new Error('UPSTREAM_HTTP_404');
+    return {done:true,response:JSON.stringify(value)};
+  });
+  assert.deepEqual(rows.map(r=>r.name),['DeepSeek','通义千问','智谱 GLM']);
+  assert.equal(new Set(requests.map(r=>r.model)).size,3);
+  assert.ok(requests.every(r=>r.prompt===JSON.stringify(input)));
+  assert.deepEqual(rows[0].output,value);
+  assert.equal(rows[1].error,'UPSTREAM_HTTP_404');
+  assert.deepEqual(rows[2].output,value);
 });
 test('local routes reject foreign origin and expose static files by allowlist',async ()=>{
   const server=buildServer(null);

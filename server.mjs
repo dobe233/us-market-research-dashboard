@@ -5,8 +5,12 @@ import {createHash} from 'node:crypto';
 const port = 8787, host = '127.0.0.1:' + port;
 const symbols = ['AAPL','MSFT','NVDA','MU','SNDK','SPY'];
 const feed = process.env.MARKET_DATA_FEED || 'iex';
-const model = process.env.RESEARCH_MODEL || '';
-const promptVersion = 'scenario-cards-v1';
+const models = [
+  {name:'DeepSeek', model:process.env.RESEARCH_MODEL_DEEPSEEK ?? 'deepseek-r1:7b'},
+  {name:'通义千问', model:process.env.RESEARCH_MODEL_QWEN ?? 'qwen3:4b'},
+  {name:'智谱 GLM', model:process.env.RESEARCH_MODEL_GLM ?? 'glm4:9b'},
+];
+const promptVersion = 'scenario-cards-v2';
 const fields = ['bias','evidence','countercase','uncertainty'];
 const schema = {type:'object',additionalProperties:false,required:fields,properties:{
   bias:{enum:['positive','neutral','negative','insufficient']},
@@ -56,24 +60,40 @@ async function snapshot() {
   return inflight;
 }
 async function research(symbol, requestedId) {
-  if (!model || /cloud/i.test(model)) throw Error('LOCAL_RESEARCH_MODEL_NOT_CONFIGURED');
   const s=shared;
   if (!s || requestedId!==s.snapshotId || Date.now()-Date.parse(s.fetchedAt)>90000) throw Error('REFRESH_SNAPSHOT_FIRST');
   const row=s.rows.find(r=>r.symbol===symbol);
   if (!row || row.status==='unavailable') throw Error('NO_OBSERVATION');
   const inputs={feed:s.feed,fetchedAt:s.fetchedAt,...row};
-  const inputId=hash(inputs);
-  const started=Date.now();
-  const data=await jsonFetch('http://127.0.0.1:11434/api/generate',{
+  return {promptVersion,inputId:hash(inputs),snapshotId:s.snapshotId,inputs,
+    results:await runPanel(inputs)};
+}
+export async function runPanel(inputs, generate=jsonFetch) {
+  const prompt=JSON.stringify(inputs);
+  return Promise.all(models.map(async ({name,model})=>{
+    const started=Date.now();
+    try {
+      if (!model || /cloud/i.test(model)) throw Error('LOCAL_RESEARCH_MODEL_NOT_CONFIGURED');
+      const output=await runModel(model,prompt,generate);
+      return {name,model,elapsedMs:Date.now()-started,output};
+    } catch(e) {
+      const code=/^(UPSTREAM_HTTP_\d+|AI_OUTPUT_INVALID|AI_OUTPUT_INCOMPLETE|LOCAL_RESEARCH_MODEL_NOT_CONFIGURED)$/.test(e.message)
+        ? e.message : ['TimeoutError','AbortError'].includes(e.name)?'MODEL_TIMEOUT':'MODEL_UNAVAILABLE';
+      return {name,model,elapsedMs:Date.now()-started,error:code};
+    }
+  }));
+}
+async function runModel(model,prompt,generate) {
+  const data=await generate('http://127.0.0.1:11434/api/generate',{
     method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({model,stream:false,format:schema,options:{temperature:0,num_predict:640},
       system:'你是市场研究员。只用给定观测；区分事实、反面解释与不确定性。不编造新闻、历史数据或预测，不给行动指令。延迟、样本不足或陈旧时偏向 insufficient。用简体中文。输出 JSON。',
-      prompt:JSON.stringify(inputs)})
-  },90000);
+      prompt})
+  },180000);
   if (data.done!==true || data.done_reason==='length') throw Error('AI_OUTPUT_INCOMPLETE');
   let output;
   try{output=validateAnalysis(JSON.parse(data.response));}catch{throw Error('AI_OUTPUT_INVALID');}
-  return {model,promptVersion,inputId,snapshotId:s.snapshotId,inputs,elapsedMs:Date.now()-started,output};
+  return output;
 }
 export function buildServer(expectedHost=host) {
   return createServer(async (req,res)=>{

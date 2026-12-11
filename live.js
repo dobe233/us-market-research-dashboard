@@ -10,14 +10,27 @@ if (location.origin==='http://127.0.0.1:8787') {
   }
   async function research(symbol,id) {
     if(researching)return;
-    researching=true;$('ai-result').replaceChildren();$('ai-status').textContent=symbol+' · 模型分析中…';
+    researching=true;$('ai-result').replaceChildren();$('ai-input').textContent='';$('ai-status').textContent=symbol+' · 三模型分析中…';
     try{
       const d=await read('/api/research?'+new URLSearchParams({symbol,id}),'POST');
-      $('ai-status').textContent=symbol+' · '+d.model+' · '+d.promptVersion+' · '+d.elapsedMs+' ms';
-      for(const [k,v] of [['研究判断',label[d.output.bias]],['观测依据',d.output.evidence],['反面解释',d.output.countercase],
-        ['数据局限',d.output.uncertainty],['行情时间（UTC）',d.inputs.observedAt],['输入指纹',d.inputId]]){
-        const term=document.createElement('dt'),def=document.createElement('dd');
-        term.textContent=k;def.textContent=v;def.style.overflowWrap='anywhere';$('ai-result').append(term,def);
+      const ok=d.results.filter(r=>r.output).length;
+      $('ai-status').textContent=symbol+' · '+ok+'/'+d.results.length+' 个模型返回有效分析 · '+d.promptVersion;
+      $('ai-input').textContent='共同输入：'+d.inputs.feed.toUpperCase()+' · '+d.inputs.price+' USD · '+d.inputs.observedAt+' UTC · SHA-256 '+d.inputId;
+      for(const r of d.results){
+        const card=document.createElement('section'), name=document.createElement('h4'), meta=document.createElement('small');
+        name.textContent=r.name;meta.textContent=(r.model||'未配置')+' · '+r.elapsedMs+' ms';card.append(name,meta);
+        if(r.error){
+          const reason=document.createElement('p');reason.textContent='未生成：'+r.error;card.append(reason);
+        }else{
+          const dl=document.createElement('dl');
+          for(const [k,v] of [['研究判断',label[r.output.bias]],['观测依据',r.output.evidence],
+            ['反面解释',r.output.countercase],['数据局限',r.output.uncertainty]]){
+            const term=document.createElement('dt'),def=document.createElement('dd');
+            term.textContent=k;def.textContent=v;dl.append(term,def);
+          }
+          card.append(dl);
+        }
+        $('ai-result').append(card);
       }
     }catch(e){$('ai-status').textContent='研究未生成：'+e.message;}
     finally{researching=false;}
