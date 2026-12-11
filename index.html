@@ -7,6 +7,12 @@
 section{background:white;padding:clamp(12px,3vw,28px);border:1px solid #c7d9d3;border-radius:14px;margin:18px 0}h1{line-height:1.18}h2{margin-top:0}small{color:#425d57}label{display:inline-block;margin:4px 14px 4px 0}input,select{font:inherit;max-width:100%}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:8px;text-align:left;border-bottom:1px solid #d6e6df}svg{width:100%;height:auto;display:block}#notice{min-height:1.7em}.legend span{display:inline-block;margin-right:16px}
 </style>
 <h1>美股市场观察与模拟研究</h1>
+<section id="live" hidden><h2>最新公开市场观测</h2>
+<p id="live-status" role="status">尚未连接数据源。</p><button id="refresh" type="button">刷新</button>
+<div class="scroll"><table><thead><tr><th>标的</th><th>最近公开成交价（USD）</th><th>上一日线收盘</th><th>行情时间（UTC）</th><th>新鲜度</th><th>研究</th></tr></thead><tbody id="live-rows"></tbody></table></div>
+<small>页面可见时每 15 秒拉取一次。近期指数据时间在 120 秒内，不代表市场正在开盘。IEX 是单交易所行情；延迟 SIP 为延迟源。</small>
+<h3>AI 研究卡片</h3><p id="ai-status" role="status">选择一个标的后才会运行模型。</p><dl id="ai-result"></dl>
+</section>
 <section><label>导入日线 CSV <input id="file" type="file" accept=".csv,text/csv"></label>
 <small>表头：date,symbol,close,volume · 纽约交易日 · USD · 本地读取</small>
 <div id="notice" role="status">尚未导入数据。当前不显示行情。</div></section>
@@ -18,6 +24,7 @@ section{background:white;padding:clamp(12px,3vw,28px);border:1px solid #c7d9d3;b
 <svg id="chart" viewBox="0 0 720 280" role="img" aria-label="各标的和期初等权模拟价格指数"></svg>
 <small>共同首日 = 100。期初等权、后续不再平衡；不额外计入股息、费用或税费。不补齐缺失日期。</small></section>
 <script src="market.js"></script>
+<script src="live.js" defer></script>
 <script>
 const by=id=>document.getElementById(id), colors=['#116c62','#334f9f','#a44915','#862d69','#1e5662','#af7100'];
 const fmt=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2});
