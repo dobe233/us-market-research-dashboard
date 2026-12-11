@@ -5,12 +5,12 @@ import {createHash} from 'node:crypto';
 const port = 8787, host = '127.0.0.1:' + port;
 const symbols = ['AAPL','MSFT','NVDA','MU','SNDK','SPY'];
 const feed = process.env.MARKET_DATA_FEED || 'iex';
-const models = [
-  {name:'DeepSeek', model:process.env.RESEARCH_MODEL_DEEPSEEK ?? 'deepseek-r1:7b'},
-  {name:'通义千问', model:process.env.RESEARCH_MODEL_QWEN ?? 'qwen3:4b'},
-  {name:'智谱 GLM', model:process.env.RESEARCH_MODEL_GLM ?? 'glm4:9b'},
+const providers = [
+  {name:'DeepSeek', id:'DEEPSEEK', url:'https://api.deepseek.com/chat/completions'},
+  {name:'通义千问', id:'QWEN', url:'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'},
+  {name:'智谱 GLM', id:'GLM', url:'https://open.bigmodel.cn/api/paas/v4/chat/completions'},
 ];
-const promptVersion = 'scenario-cards-v2';
+const promptVersion = 'scenario-cards-v3';
 const fields = ['bias','evidence','countercase','uncertainty'];
 const schema = {type:'object',additionalProperties:false,required:fields,properties:{
   bias:{enum:['positive','neutral','negative','insufficient']},
@@ -68,31 +68,35 @@ async function research(symbol, requestedId) {
   return {promptVersion,inputId:hash(inputs),snapshotId:s.snapshotId,inputs,
     results:await runPanel(inputs)};
 }
-export async function runPanel(inputs, generate=jsonFetch) {
+export async function runPanel(inputs, generate=jsonFetch, env=process.env) {
   const prompt=JSON.stringify(inputs);
-  return Promise.all(models.map(async ({name,model})=>{
+  return Promise.all(providers.map(async ({name,id,url})=>{
     const started=Date.now();
+    const model=env['RESEARCH_MODEL_'+id]?.trim() || '';
+    const key=env['RESEARCH_API_KEY_'+id]?.trim();
     try {
-      if (!model || /cloud/i.test(model)) throw Error('LOCAL_RESEARCH_MODEL_NOT_CONFIGURED');
-      const output=await runModel(model,prompt,generate);
+      if (!model || !key) throw Error('CLOUD_MODEL_NOT_CONFIGURED');
+      const output=await runModel(url,key,model,prompt,generate);
       return {name,model,elapsedMs:Date.now()-started,output};
     } catch(e) {
-      const code=/^(UPSTREAM_HTTP_\d+|AI_OUTPUT_INVALID|AI_OUTPUT_INCOMPLETE|LOCAL_RESEARCH_MODEL_NOT_CONFIGURED)$/.test(e.message)
+      const code=/^(UPSTREAM_HTTP_\d+|AI_OUTPUT_INVALID|AI_OUTPUT_INCOMPLETE|CLOUD_MODEL_NOT_CONFIGURED)$/.test(e.message)
         ? e.message : ['TimeoutError','AbortError'].includes(e.name)?'MODEL_TIMEOUT':'MODEL_UNAVAILABLE';
       return {name,model,elapsedMs:Date.now()-started,error:code};
     }
   }));
 }
-async function runModel(model,prompt,generate) {
-  const data=await generate('http://127.0.0.1:11434/api/generate',{
-    method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({model,stream:false,format:schema,options:{temperature:0,num_predict:640},
-      system:'你是市场研究员。只用给定观测；区分事实、反面解释与不确定性。不编造新闻、历史数据或预测，不给行动指令。延迟、样本不足或陈旧时偏向 insufficient。用简体中文。输出 JSON。',
-      prompt})
-  },180000);
-  if (data.done!==true || data.done_reason==='length') throw Error('AI_OUTPUT_INCOMPLETE');
+async function runModel(url,key,model,prompt,generate) {
+  const data=await generate(url,{
+    method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
+    body:JSON.stringify({model,stream:false,max_tokens:1200,messages:[
+      {role:'system',content:'你是市场研究员。只用给定观测；不编造新闻、历史或预测，不给行动指令。延迟、样本不足或陈旧时偏向 insufficient。用简体中文，只输出 JSON，四个键为 bias、evidence、countercase、uncertainty。bias 只能是 positive、neutral、negative、insufficient；其余各为简短非空字符串。'},
+      {role:'user',content:prompt}
+    ]})
+  },60000);
+  const choice=data?.choices?.[0];
+  if (choice?.finish_reason!=='stop' || choice.message?.tool_calls?.length) throw Error('AI_OUTPUT_INCOMPLETE');
   let output;
-  try{output=validateAnalysis(JSON.parse(data.response));}catch{throw Error('AI_OUTPUT_INVALID');}
+  try{output=validateAnalysis(JSON.parse(choice.message?.content));}catch{throw Error('AI_OUTPUT_INVALID');}
   return output;
 }
 export function buildServer(expectedHost=host) {

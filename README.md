@@ -9,22 +9,15 @@
 
 ## AI 研究实验
 
-启动本机 Ollama，先下载三种模型，然后运行上述服务：
+不需要 Ollama 或本地模型。按需给运行 `node server.mjs` 的终端配置以下环境变量，再启动服务。模型 ID 请选对应平台上已开通的文本对话模型。
 
-```sh
-ollama pull deepseek-r1:7b
-ollama pull qwen3:4b
-ollama pull glm4:9b
-node server.mjs
-```
-
-| 研究卡片 | 默认模型 | 覆盖模型的环境变量 |
+| 研究卡片 | 云端 API 密钥变量 | 模型 ID 变量 |
 | --- | --- | --- |
-| DeepSeek | `deepseek-r1:7b`（蒸馏版） | `RESEARCH_MODEL_DEEPSEEK` |
-| 通义千问 | `qwen3:4b` | `RESEARCH_MODEL_QWEN` |
-| 智谱 GLM | `glm4:9b` | `RESEARCH_MODEL_GLM` |
+| [DeepSeek](https://api-docs.deepseek.com/) | `RESEARCH_API_KEY_DEEPSEEK` | `RESEARCH_MODEL_DEEPSEEK` |
+| [通义千问·阿里云百炼](https://www.alibabacloud.com/help/en/model-studio/) | `RESEARCH_API_KEY_QWEN` | `RESEARCH_MODEL_QWEN` |
+| [智谱 GLM](https://docs.bigmodel.cn/) | `RESEARCH_API_KEY_GLM` | `RESEARCH_MODEL_GLM` |
 
-点击标的后，三个模型分别分析同一份冻结行情快照。看板并列显示研究倾向、依据、反面解释与数据局限，并保留实际请求模型、提示词版本、响应耗时及共同输入指纹。各模型独立校验；未安装、超时或输出不合格仅标记该卡片失败，不用其他模型代答，也不生成多数表决。Ollama 可按机器资源排队执行，请求耗时包含等待。分析仅基于这一份行情观测，不假装读过新闻、财报或更长历史。同一输入不保证模型逐字复现。[Ollama 生成接口](https://docs.ollama.com/api/generate)
+千问使用百炼中国大陆端点，请使用对应区域的密钥。只有点击分析才向已配置的官方端点发送同一份冻结行情快照，可能产生 API 费用。看板并列展示观点、依据、反面解释和数据局限，并保留模型 ID、提示词版本、耗时及共同输入指纹。未配置、超时或输出不合格只影响对应卡片；不会自动重试、切换模型或多数表决。分析仅基于当前快照，不包含新闻、财报或更长历史。
 
 这个版本借鉴了公开数据快照、独立校验和可审查研究输出的工作流，使用独立实现，不继承其他项目的运行环境或历史。不构成投资建议。
 
@@ -36,4 +29,4 @@ CSV：UTF-8，首行 `date,symbol,close,volume`，日期为纽约交易日（YYY
 - 等权模拟假设期初等额配置、之后不再平衡；指数是各标的价格指数的算术平均。它不是回测承诺或真实收益，不额外计入股息、费用、税费；拆股影响取决于输入口径。
 - “日涨跌幅”是末两个可用观测日之间的价格变化；如数据断档，不一定对应连续交易日。页面显示基准日期。
 
-验证：`node --test`。离线看板运行无需 Node.js。
+验证：`node --test`。模型适配测试注入模拟响应，不调用三家云端服务，也不需要 API 密钥。离线看板运行无需 Node.js。
