@@ -4,266 +4,104 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>美股观察 · 行情与 AI 解读</title>
-<style>
-*{box-sizing:border-box}
-:root{--ink:#162332;--sub:#52616f;--rule:#d6dce1;--blue:#194fcc;--amber:#ad500d}
-body{margin:0;background:#fbfbf9;color:var(--ink);font:15px/1.55 "Microsoft YaHei UI","PingFang SC","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
-main{max-width:1350px;margin:auto;padding:0 clamp(16px,3.5vw,56px) 38px}
-h1,h2,h3,h4,p,dl,dd{margin:0}h1{font-size:25px;letter-spacing:1px}h2{font-size:19px;font-weight:650}
-header,.line,.tools,.intro,.key,.fig,summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header,.line,.fig{justify-content:space-between}header{padding:23px 0 17px;border-bottom:3px solid var(--ink)}
-.intro svg{width:31px;height:31px}
-button,select,.upload{cursor:pointer;color:inherit;font:inherit;font-size:14px;background:#fff;border:1px solid #bdc5ce;border-radius:4px;padding:7px 14px}
-button:hover,select:hover,.upload:hover{border-color:var(--ink);background:#f0f3f9}
-.upload{position:relative;overflow:hidden;background:var(--ink);border-color:var(--ink);color:white}
-.upload:hover{background:#33435b}.upload input{width:100%;height:100%;position:absolute;inset:0;opacity:0;cursor:pointer}
-:focus-visible,.upload:focus-within{outline:3px solid #5791fa;outline-offset:2px}
-small,.meta,#notice,#comparison,#live-status,#ai-status{font-size:13px;color:var(--sub);overflow-wrap:anywhere}
-.source{padding:10px 0;border-bottom:1px solid var(--rule)}
-.source strong{font-size:14px;font-weight:600}
-#notice.error{color:#ac2f1a}
-.workspace{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(315px,1fr)}
-.quotes{min-width:0;padding:24px 30px 12px 0}
-aside{border-left:1px solid var(--rule);padding:24px 0 0 28px;min-width:0}
-.fig{margin-bottom:8px}
-.key{gap:8px 21px;margin:15px 0 3px;min-height:49px}
-.key label,.key .avg{display:grid;grid-template-columns:auto auto;gap:0 7px;align-items:center;cursor:pointer;font:600 13px/1.3 "Segoe UI","Microsoft YaHei UI",sans-serif}
-.key input{accent-color:var(--c);width:15px;height:15px;margin:0}
-.key b{font-size:22px;display:block;grid-column:2;color:var(--c);font-weight:600}
-.key label:has(input:not(:checked)) span{color:#757b80}
-.key .avg{cursor:auto}.avg:before{content:"";border-top:2px dashed #687480;width:16px}
-.key label:not(:has(:checked)) b{color:#737b83;font-weight:400;font-size:15px}
-#chart{display:block;width:100%;height:auto;touch-action:pan-y}
-#cursor{display:block;font-size:13px;color:#35445a;min-height:26px;line-height:1.7;overflow-wrap:anywhere}
-.table-head{margin-top:16px;padding:14px 0 6px;border-top:1.5px solid var(--ink)}
-.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right}
-td,th{padding:10px 5px;border-bottom:1px solid var(--rule);font-size:14px}
-th{color:var(--sub);font-weight:400;font-size:13px}td:first-child,th:first-child{text-align:left;padding-left:0}
-td:first-child{font-weight:650}td:last-child,th:last-child{padding-right:0}
-details{margin-top:16px;color:var(--sub);font-size:13px}details summary{cursor:pointer}details summary:after{content:"+"}details[open] summary:after{content:"−"}
-details p{margin:8px 0}
-aside .meta{padding:8px 0 15px}
-#example-input{padding-top:13px;border-top:1px solid var(--ink);font-size:14px;color:var(--sub)}
-#example-input b{display:block;font-size:30px;font-weight:600;color:var(--ink);line-height:1.45}
-#example-input em{font-style:normal;font-size:17px;color:var(--amber);margin-left:12px}
-.results section{overflow-wrap:anywhere;border-top:1px solid var(--rule);margin-top:15px;padding-top:15px}
-.results h4{font-size:15px;font-weight:600}.results section p{margin:6px 0 0}
-.results strong{font-weight:600;color:var(--blue)}
-.results .missing strong{color:#90500f}
-.results dt{font-weight:600;float:left;clear:left;width:5em}
-.results dd{margin:5px 0 5px 5em}
-.results details{margin-top:7px}.note{color:var(--sub);font-size:14px}
-#live{padding:20px 0;border-bottom:2px solid var(--ink)}
-#live .live-columns{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);gap:28px}
-#live .live-columns>div{min-width:0}
-#live .line{margin-bottom:10px}
-#live-status{margin-bottom:12px}
-#live h3{margin:0 0 6px}
-#ai-input p{font:15px/1.65 "Microsoft YaHei UI",sans-serif;margin:8px 0}
-#ai-input details{margin:5px 0 10px}
-@media(max-width:1120px){#live .live-columns{grid-template-columns:100%}}#ai-input{overflow-wrap:anywhere;font:13px/1.6 Consolas,monospace}
-#live button{padding:4px 9px}
-.workspace.solo{display:block}.solo .quotes{padding-right:0}
-[hidden]{display:none!important}
-@media(max-width:960px){
- .workspace{display:block}.quotes{padding-right:0}
- aside{border:0;border-top:2px solid var(--ink);padding:18px 0}
-}
-@media(max-width:640px){
- header{padding-top:15px}h1{font-size:22px}.tools{gap:8px}
- h2{font-size:17px}.source{gap:5px}.key{gap:9px 16px}.key b{font-size:18px}
- .quotes{padding-top:15px}.fig select{padding:5px}
- .scroll[role=region]{outline-offset:-3px}
- #daily table,#daily tbody{display:block}
- #daily tr{display:grid;grid-template-columns:1fr 1fr 1fr;padding:10px 0;border-bottom:1px solid var(--rule);gap:10px}
- #daily td{text-align:left;white-space:normal;overflow-wrap:anywhere;padding:0;border:0;font-size:13px}
- #daily td::before{content:attr(data-name);display:block;color:var(--sub);font-size:12px;font-weight:400}
- #daily thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
-}
-</style>
+<link rel="stylesheet" href="workspace.css">
 </head>
 <body>
-<main>
 <header>
-  <div class="intro">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 30V17L9 12V30ZM13 30V16L19 20V30ZM23 30V9L29 2V30Z" fill="#194fcc"/></svg>
+  <div class="brand">
+    <svg viewBox="0 0 36 32" width="36" height="32" fill="currentColor" aria-hidden="true">
+      <path d="M1 25 11 7h6L7 25zM11 25l8-14 4 7-4 7zM21 25 32 5h4L26 25z"/>
+    </svg>
     <h1>美股观察</h1>
   </div>
+  <nav id="views" aria-label="数据工作区" hidden>
+    <button id="online-view">最新行情</button>
+    <button id="history-view">日线对比</button>
+  </nav>
   <div class="tools">
-    <button id="try" type="button">载入样例</button>
-    <label class="upload">导入日线 CSV<input id="file" type="file" accept=".csv,text/csv"></label>
+    <button id="try" type="button">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8a7 7 0 1 1 1 7M3 3v5h5"/></svg><span>载入样例</span>
+    </button>
+    <label class="upload">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V2M6 6l4-4 4 4M3 12v5h14v-5"/></svg>
+      导入日线 CSV<input id="file" type="file" aria-label="导入本地日线 CSV" accept=".csv,text/csv">
+    </label>
   </div>
 </header>
-<section id="live" hidden>
-<div class="live-columns"><div>
-<div class="line"><h2>最新行情</h2><button id="refresh" type="button">刷新</button></div>
-<p id="live-status" role="status">尚未连接数据源。</p>
-<div class="scroll"><table><thead><tr><th>标的</th><th>成交价（美元）</th><th>上一日线收盘</th><th>行情时间（UTC）</th><th>新鲜度</th><th>研究</th></tr></thead><tbody id="live-rows"></tbody></table></div>
-<small>页面可见时每 15 秒拉取一次。近期指数据时间在 120 秒内，不代表市场正在开盘。IEX 是单交易所行情；延迟 SIP 为延迟源。</small>
-</div><div><h3>AI 解读</h3><p id="ai-status" role="status">选择标的，对照 DeepSeek、通义千问和智谱 GLM。</p>
-<p id="ai-input"></p><div id="ai-result" class="results"></div>
-</div></div>
-</section>
-
-<div class="line source"><strong id="mode">本地日线</strong><span id="notice" role="status">请导入文件或查看样例</span></div>
-<div class="workspace solo" id="workspace">
-  <div class="quotes">
-    <div class="fig"><h2>区间涨跌幅</h2>
-      <select id="period" aria-label="最近共同观测日"><option value="20">最多对比 20 日</option><option value="60" selected>最多对比 60 日</option><option value="120">最多对比 120 日</option></select>
-    </div>
-    <p id="comparison">至少需要两个共同日期。</p>
-    <div class="key" id="symbols"></div>
-    <svg id="chart" tabindex="0" role="img" aria-label="区间涨跌幅折线图，可用左右键查看各日数据" aria-describedby="cursor" hidden></svg>
-    <output id="cursor" aria-live="polite"></output>
-    <div id="daily">
-      <div class="line table-head"><h2>最近收盘</h2><small>美元 · 与前一次记录比较</small></div>
-      <div class="scroll">
-      <table><thead><tr><th>标的</th><th>收盘价</th><th>涨跌幅</th><th>收盘日</th><th>对比日</th><th>成交量</th></tr></thead>
-      <tbody id="rows"></tbody></table>
+<main>
+  <section id="live" hidden>
+    <div class="live-columns">
+      <div class="quotes">
+        <div class="line"><h2>最新行情</h2><button id="refresh" type="button">刷新</button></div>
+        <p id="live-status" role="status">正在连接行情源…</p>
+        <div class="scroll"><table>
+          <thead><tr><th>标的</th><th>成交价 ($)</th><th>上一收盘 ($)</th><th>观测时间 (UTC)</th><th>时效</th><th>操作</th></tr></thead>
+          <tbody id="live-rows"></tbody>
+        </table></div>
+        <p class="fine">页面可见时每 15 秒更新。近期指 120 秒内的观测，不代表正在开盘。IEX 为单交易所行情，Delayed SIP 为延迟源。</p>
       </div>
+      <aside>
+        <h2>AI 观点对照</h2>
+        <p id="ai-status" role="status">点击股票旁的「分析」，让大肥鱼、千问和智谱解读同一份行情。</p>
+        <div id="ai-input"></div>
+        <div id="ai-result" class="results"></div>
+      </aside>
     </div>
-    <details><summary>文件格式和计算方法</summary>
-      <p>表头 date,symbol,close,volume。使用纽约交易日，价格以美元计，成交量为非负整数。文件不超过 4 MB，仅在浏览器内读取。</p>
-      <p>图中只比较所选标的都有记录的日期，按共同观测日排列。每条线从首日的 0% 开始。等权指期初各占相同金额，此后不再调整，不另计股息、费用或税费。</p>
-    </details>
-  </div>
-  <aside id="example" hidden>
-    <div class="line"><h2>AI 观点对照</h2><small id="coverage"></small></div>
-    <p class="meta">人工编写的示例，未调用真实模型</p>
-    <div id="example-input"></div>
-    <div id="example-cards" class="results"></div>
-  </aside>
-</div>
+  </section>
+  <section id="history">
+    <div class="source">
+      <span id="mode">本地日线</span>
+      <span id="notice" role="status">请导入文件或查看样例</span>
+      <details id="help">
+        <summary>数据说明</summary>
+        <div>
+          <p>CSV 表头：date,symbol,close,volume。使用纽约交易日，收盘价以美元计，成交量为非负整数。文件不超过 4 MB，只在浏览器内处理。</p>
+          <p>折线只对比所选股票都有记录的日期，首日为 0%。等权表示首日各投入相同金额，此后不调仓。不另计股息、费用或税费。</p>
+          <p>最近收盘表独立列出每只股票的最新记录，对比该股的前一条记录。缩略线最多显示最近 20 条。选择折线图后，可用方向键逐日查看。</p>
+        </div>
+      </details>
+    </div>
+    <div class="workspace solo" id="workspace">
+      <div class="quotes">
+        <div class="line fig">
+          <h2>区间涨跌幅</h2>
+          <div class="actions">
+            <button id="average" aria-pressed="true" title="切换期初等权参考线">等权线</button>
+            <select id="period" aria-label="最近共同观测日">
+              <option value="5">近 5 日</option><option value="10">近 10 日</option>
+              <option value="20">近 20 日</option><option value="60">近 60 日</option>
+              <option value="120">近 120 日</option><option value="0" selected>全部日期</option>
+            </select>
+          </div>
+        </div>
+        <p id="comparison" role="status">至少需要两个共同日期。</p>
+        <div class="key" id="symbols"></div>
+        <div class="plot">
+          <svg id="chart" tabindex="0" role="img" aria-label="区间涨跌幅折线图，可用左右方向键逐日查看" aria-describedby="cursor" hidden></svg>
+          <output id="cursor" aria-live="polite"></output>
+        </div>
+        <div id="daily">
+          <div class="line table-head"><h2>最近收盘</h2><small>美元 · 与上次收盘比较</small></div>
+          <div class="scroll">
+            <table><thead><tr><th>股票</th><th>收盘价</th><th>单次涨跌</th><th>收盘日</th><th>对比日</th><th>成交量</th><th>近期走势</th></tr></thead>
+            <tbody id="rows"></tbody></table>
+          </div>
+        </div>
+      </div>
+      <aside id="example" hidden>
+        <div class="line">
+          <h2><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3Q8 11 1 11Q8 11 8 19Q8 11 15 11Q8 11 8 3ZM16 1V7M13 4H19"/></svg>AI 观点对照</h2>
+          <small id="coverage"></small>
+        </div>
+        <p class="meta">回答为人工示例，未调用真实模型</p>
+        <div id="example-input"></div>
+        <div id="example-cards" class="results"></div>
+      </aside>
+    </div>
+  </section>
 </main>
 <script src="market.js"></script>
 <script src="live.js"></script>
-<script>
-'use strict';
-const by=id=>document.getElementById(id);
-const colors=['#194fcc','#b4550b','#19765b','#892969','#236d81','#7c4d1e'];
-const fmt=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2});
-const pct=v=>Number.isFinite(v)?(v>0.0000001?'+':'')+fmt.format(Math.abs(v)<1e-8?0:v)+'%':'—';
-let rows=[],revision=0;
-function draw(){
-  const svg=by('chart'),trace=by('cursor'),key=by('symbols');
-  svg.setAttribute('hidden','');svg.replaceChildren();trace.textContent='';
-  svg.onpointermove=svg.onpointerleave=svg.onkeydown=null;
-  key.querySelector('.avg')?.remove();
-  const selected=[...key.querySelectorAll('input:checked')],syms=selected.map(e=>e.value);
-  for(const b of key.querySelectorAll('b'))b.textContent='—';
-  const warn=s=>{by('comparison').textContent=s;};
-  if(!syms.length)return warn(rows.length?'选择至少一个标的。':'请导入日线或查看样例。');
-  if(syms.length>6)return warn('请最多选择六个标的。');
-  let points;
-  try{points=Market.compare(rows,syms,Number(by('period').value));}catch(e){return warn(e.message);}
-  if(points.length<2)return warn('所选标的不足两个共同日期，无法比较。');
-  const first=points[0],last=points.at(-1);
-  warn(first.date+' 至 '+last.date+' · '+points.length+' 个共同日期');
-  const usedColors=new Set();
-  const series=selected.map((input,i)=>{
-    const color=usedColors.has(input.dataset.color)?colors.find(c=>!usedColors.has(c)):input.dataset.color;
-    usedColors.add(color);input.parentElement.style.setProperty('--c',color);
-    input.parentElement.querySelector('b').textContent=pct(last.values[i]-100);
-    return {name:input.value,color,values:points.map(p=>p.values[i]-100)};
-  });
-  if(series.length>1){
-    const avg=document.createElement('span'),number=document.createElement('b');
-    avg.className='avg';avg.textContent='期初等权';number.textContent=pct(last.mean-100);avg.append(number);key.append(avg);
-    series.push({name:'等权',color:'#697684',mean:true,values:points.map(p=>p.mean-100)});
-  }
-  svg.removeAttribute('hidden');
-  const width=Math.max(260,Math.round(svg.parentElement.clientWidth)),height=width<500?226:278;
-  svg.setAttribute('viewBox','0 0 '+width+' '+height);
-  const values=series.flatMap(s=>s.values),lo=Math.min(-1,...values),hi=Math.max(1,...values);
-  const stepBase=(hi-lo)/4,power=10**Math.floor(Math.log10(stepBase));
-  const step=[1,2,2.5,5,10].find(n=>n*power>=stepBase)*power;
-  const floor=Math.floor(lo/step)*step,ceil=Math.ceil(hi/step)*step;
-  const left=width<500?44:56,right=width-12,top=18,bottom=height-31;
-  const x=i=>left+(right-left)*i/(points.length-1),y=v=>bottom-(bottom-top)*(v-floor)/(ceil-floor);
-  function el(tag,attrs,text){
-    const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
-    for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);
-    if(text!==undefined)e.textContent=text;svg.append(e);return e;
-  }
-  for(let i=0;i<=Math.round((ceil-floor)/step);i++){
-    const v=floor+i*step;
-    el('line',{x1:left,x2:right,y1:y(v),y2:y(v),stroke:v===0?'#929fae':'#d8dee3'});
-    el('text',{x:left-8,y:y(v)+4,'font-size':12,fill:'#52616f','text-anchor':'end'},fmt.format(v)+'%');
-  }
-  const ticks=Math.min(points.length,width<480?3:6);
-  for(let j=0;j<ticks;j++){
-    const i=Math.round(j*(points.length-1)/(ticks-1));
-    el('text',{x:x(i),y:height-6,'text-anchor':j===ticks-1?'end':j===0?'start':'middle',fill:'#52616f','font-size':12},points[i].date.slice(5).replace('-','/'));
-  }
-  for(const s of series){
-    el('polyline',{points:s.values.map((v,i)=>x(i)+','+y(v)).join(' '),fill:'none',stroke:s.color,'stroke-width':s.mean?1.6:2.6,'stroke-linejoin':'round','stroke-dasharray':s.mean?'5 5':'none'});
-  }
-  const rule=el('line',{y1:top,y2:bottom,stroke:'#929fae','stroke-dasharray':'2 3'});
-  const dots=series.map(s=>el('circle',{r:4,fill:s.color,stroke:'#fff','stroke-width':1.5}));
-  let pos=points.length-1;
-  function highlight(i){
-    pos=Math.max(0,Math.min(points.length-1,i));
-    rule.setAttribute('x1',x(pos));rule.setAttribute('x2',x(pos));
-    dots.forEach((dot,k)=>{dot.setAttribute('cx',x(pos));dot.setAttribute('cy',y(series[k].values[pos]));});
-    trace.textContent=[points[pos].date,...series.map(s=>s.name+' '+pct(s.values[pos]))].join('　');
-  }
-  svg.onpointermove=e=>highlight(Math.round(((e.clientX-svg.getBoundingClientRect().left)*width/svg.clientWidth-left)/(right-left)*(points.length-1)));
-  svg.onpointerleave=()=>highlight(points.length-1);
-  svg.onkeydown=e=>{
-    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();highlight(pos+(e.key==='ArrowLeft'?-1:1));}
-  };
-  highlight(pos);
-}
-function populate(parsed,example){
-  const groups=new Map();
-  for(const row of parsed){
-    if(!groups.has(row.symbol))groups.set(row.symbol,[]);
-    groups.get(row.symbol).push(row);
-  }
-  const headers=by('daily').querySelectorAll('th');
-  [...groups.keys()].sort().forEach((s,i)=>{
-    const group=groups.get(s),a=group.at(-1),b=group.at(-2),tr=by('rows').insertRow();
-    [s,fmt.format(a.close),b?pct((a.close/b.close-1)*100):'—',a.date,b?.date??'—',fmt.format(a.volume)].forEach((v,j)=>{
-      const cell=tr.insertCell();cell.dataset.name=headers[j].textContent;cell.textContent=v;
-    });
-    const l=document.createElement('label'),input=document.createElement('input'),name=document.createElement('span');
-    input.type='checkbox';input.checked=i<4;input.value=s;name.textContent=s;
-    input.dataset.color=colors[i%colors.length];l.style.setProperty('--c',input.dataset.color);
-    l.append(input,name,document.createElement('b'));by('symbols').append(l);
-  });
-  if(example){
-    showExample(groups.get('DEMOA'));
-    by('workspace').classList.remove('solo');
-  }
-}
-async function loadDaily(file,example=false){
-  const id=++revision;
-  rows=[];by('rows').replaceChildren();by('symbols').replaceChildren();
-  by('example').hidden=true;by('example-cards').replaceChildren();by('example-input').textContent='';
-  by('workspace').classList.add('solo');
-  by('notice').classList.remove('error');
-  by('try').textContent=example?'重置样例':'载入样例';
-  by('mode').textContent=example?'虚构样例 · 非真实行情':'本地日线';
-  draw();
-  if(!file&&!example){by('notice').textContent='请选择文件或查看虚构样例。';return;}
-  by('notice').textContent='正在读取日线…';
-  try{
-    if(file?.size>4_000_000)throw Error('文件上限为 4 MB');
-    const parsed=Market.parse(example?Market.exampleCsv:await file.text());
-    if(id!==revision)return;
-    populate(parsed,example);rows=parsed;
-    by('notice').textContent=(example?'':file.name+' · ')+rows.length+' 条记录 · 截至 '+rows.at(-1).date+'（纽约）';
-    draw();
-  }catch(err){
-    if(id===revision){by('notice').textContent='未加载：'+err.message;by('notice').classList.add('error');}
-  }
-}
-by('period').onchange=draw;
-by('symbols').onchange=draw;
-window.addEventListener('resize',()=>{if(rows.length)draw();});
-by('file').onchange=e=>loadDaily(e.target.files[0]);
-by('try').onclick=()=>{by('file').value='';loadDaily(null,true);};
-if(by('live').hidden)loadDaily(null,true);
-</script>
+<script src="workspace.js"></script>
 </body>
 </html>

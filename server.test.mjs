@@ -53,7 +53,17 @@ test('local routes reject foreign origin and expose static files by allowlist',a
   const addr='http://127.0.0.1:'+server.address().port;
   const headers={};
   try {
-    assert.equal((await fetch(addr+'/',{headers})).status,200);
+    const page=await fetch(addr+'/',{headers});
+    assert.equal(page.status,200);
+    const html=await page.text();
+    for(const [file,type] of [['workspace.css','text/css'],['workspace.js','text/javascript'],
+                               ['market.js','text/javascript'],['live.js','text/javascript']]){
+      assert.ok(html.includes('"'+file+'"'));
+      const asset=await fetch(addr+'/'+file,{headers});
+      assert.equal(asset.status,200);
+      assert.equal(asset.headers.get('content-type').split(';')[0],type);
+      assert.ok((await asset.text()).length>0);
+    }
     assert.equal((await fetch(addr+'/server.mjs',{headers})).status,404);
     assert.equal((await fetch(addr+'/api/research',{method:'POST',headers})).status,403);
     assert.equal((await fetch(addr+'/api/snapshot',{headers:{...headers,Origin:'https://example.com'}})).status,403);

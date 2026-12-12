@@ -16,7 +16,8 @@ const schema = {type:'object',additionalProperties:false,required:fields,propert
   bias:{enum:['positive','neutral','negative','insufficient']},
   evidence:{type:'string'}, countercase:{type:'string'}, uncertainty:{type:'string'}
 }};
-const assets = {'/':'index.html','/index.html':'index.html','/market.js':'market.js','/live.js':'live.js'};
+const assets = {'/':'index.html','/index.html':'index.html','/market.js':'market.js','/live.js':'live.js',
+  '/workspace.css':'workspace.css','/workspace.js':'workspace.js'};
 const hash = obj => createHash('sha256').update(JSON.stringify(obj)).digest('hex');
 const allowedText = s => typeof s === 'string' && s.trim().length > 0 && s.length <= 600;
 export function validateAnalysis(value) {
@@ -103,7 +104,7 @@ export function buildServer(expectedHost=host) {
   return createServer(async (req,res)=>{
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
-    res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");
+    res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");
     function reply(status,obj){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(obj));}
     if ((expectedHost && req.headers.host!==expectedHost) ||
         req.headers.host!=='127.0.0.1:'+req.socket.localPort ||
@@ -113,7 +114,8 @@ export function buildServer(expectedHost=host) {
     try{
       if (req.method==='GET' && Object.hasOwn(assets,url.pathname)){
         const f=assets[url.pathname], body=await readFile(new URL(f,import.meta.url));
-        res.writeHead(200,{'Content-Type':f.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8'});
+        res.writeHead(200,{'Content-Type':f.endsWith('.js')?'text/javascript; charset=utf-8':
+          f.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8'});
         return res.end(body);
       }
       if (req.method==='GET' && url.pathname==='/api/snapshot') return reply(200,await snapshot());
