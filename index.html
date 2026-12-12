@@ -1,13 +1,32 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>美股市场观察与模拟研究</title>
+<title>美股行情与 AI 研究看板</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1080px;padding:clamp(16px,4vw,48px);font:16px/1.65 system-ui,sans-serif;background:#f0f5f3;color:#142d2b}
 section{background:white;padding:clamp(12px,3vw,28px);border:1px solid #c7d9d3;border-radius:14px;margin:18px 0}h1{line-height:1.18}h2{margin-top:0}small{color:#425d57}label{display:inline-block;margin:4px 14px 4px 0}input,select{font:inherit;max-width:100%}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:8px;text-align:left;border-bottom:1px solid #d6e6df}svg{width:100%;height:auto;display:block}#notice{min-height:1.7em}.legend span{display:inline-block;margin-right:16px}
 </style>
 <style>.models{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}.models section{margin:0;padding:14px;min-width:0}.models h4{margin:0}.models dd{margin-left:0;overflow-wrap:anywhere}.models dt{font-weight:650}#ai-input{overflow-wrap:anywhere}</style>
-<h1>美股市场观察与模拟研究</h1>
+<style>
+button{font:inherit;font-weight:600;cursor:pointer;border:1px solid #145d55;border-radius:7px;padding:6px 14px;background:#145d55;color:white}
+button:hover{background:#0f4c45}label{max-width:100%}
+.import{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;margin-bottom:10px}
+#notice{margin-top:6px;font-weight:600}
+#example h2{margin-bottom:4px}#example p{margin:5px 0 16px}
+.models section{background:#f7faf9;border-top:3px solid #17665e}
+.models dt{margin-top:10px;font-size:.88em;color:#425d57}.models dl{margin-bottom:0}
+.models .missing{border-top-color:#996018;background:#fff9ef}
+@media(max-width:580px){
+  h1{font-size:1.52rem}h2{font-size:1.22rem}
+  #daily thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #daily,#daily tbody,#daily tr{display:block}
+  #daily tr+tr{margin-top:20px}
+  #daily td{display:flex;flex-wrap:wrap;justify-content:space-between;padding:5px 0;gap:4px;white-space:normal;overflow-wrap:anywhere}
+  #daily td::before{content:attr(data-name);color:#425d57}
+  #daily td:first-child{font-weight:650;background:#f0f5f3}
+}
+</style>
+<h1>美股行情与 AI 研究看板</h1>
 <section id="live" hidden><h2>最新公开市场观测</h2>
 <p id="live-status" role="status">尚未连接数据源。</p><button id="refresh" type="button">刷新</button>
 <div class="scroll"><table><thead><tr><th>标的</th><th>最近公开成交价（USD）</th><th>上一日线收盘</th><th>行情时间（UTC）</th><th>新鲜度</th><th>研究</th></tr></thead><tbody id="live-rows"></tbody></table></div>
@@ -15,15 +34,24 @@ section{background:white;padding:clamp(12px,3vw,28px);border:1px solid #c7d9d3;b
 <h3>三模型研究对照</h3><p id="ai-status" role="status">选择标的，对照 DeepSeek、通义千问和智谱 GLM。</p>
 <p id="ai-input"></p><div id="ai-result" class="models"></div>
 </section>
-<section><label>导入日线 CSV <input id="file" type="file" accept=".csv,text/csv"></label>
+<section><div class="import">
+<button id="try" type="button">试用虚构样例 · 无需密钥</button>
+<label>导入日线 CSV <input id="file" type="file" accept=".csv,text/csv"></label>
+</div>
 <small>表头：date,symbol,close,volume · 纽约交易日 · USD · 本地读取</small>
-<div id="notice" role="status">尚未导入数据。当前不显示行情。</div></section>
-<section><h2>最近观测</h2><div class="scroll"><table>
+<div id="notice" role="status">选择样例或导入文件，查看日线对比。</div></section>
+<section id="example" hidden>
+<h2>同一份数据，为什么判断不同？</h2>
+<small>虚构样例 · 人工编写的回答，不是模型实测</small>
+<p id="example-input"></p>
+<div id="example-cards" class="models"></div>
+</section>
+<section><h2>最近观测</h2><div class="scroll"><table id="daily">
 <thead><tr><th>标的</th><th>观察日</th><th>收盘价（USD）</th><th>收盘变化</th><th>比较基准日</th><th>成交量</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 <section><h2>共同观测日价格指数</h2><div id="symbols"></div>
 <label>最近共同观测日 <select id="period"><option>20</option><option selected>60</option><option>120</option></select></label>
 <p id="comparison">需要至少两个共同观测日。</p><div class="legend" id="legend"></div>
-<svg id="chart" viewBox="0 0 720 280" role="img" aria-label="各标的和期初等权模拟价格指数"></svg>
+<div class="scroll"><svg id="chart" viewBox="0 0 720 280" role="img" aria-label="各标的和期初等权模拟价格指数"></svg></div>
 <small>共同首日 = 100。期初等权、后续不再平衡；不额外计入股息、费用或税费。不补齐缺失日期。</small></section>
 <script src="market.js"></script>
 <script src="live.js" defer></script>
@@ -42,33 +70,46 @@ function draw(){
   const first=points[0], last=points.at(-1);
   by('comparison').textContent=first.date+' 至 '+last.date+' · '+points.length+' 个共同观测日 · 等权模拟 '+pct(last.mean-100);
   const values=points.flatMap(p=>[...p.values,p.mean]), lo=Math.min(99,...values), hi=Math.max(101,...values);
-  const x=i=>60+630*i/(points.length-1), y=v=>240-210*(v-lo)/(hi-lo);
+  const width=Math.max(260,Math.min(720,sv.clientWidth)),right=width-14;
+  sv.setAttribute('viewBox','0 0 '+width+' 280');
+  const x=i=>60+(right-60)*i/(points.length-1), y=v=>240-210*(v-lo)/(hi-lo);
   function el(tag, attrs, label){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,v);if(label)e.textContent=label;sv.append(e);}
-  [lo,100,hi].forEach(v=>{el('line',{x1:58,x2:690,y1:y(v),y2:y(v),stroke:'#ccd9d6'});el('text',{x:4,y:y(v)+4,'font-size':13},fmt.format(v));});
+  [lo,100,hi].forEach(v=>{el('line',{x1:58,x2:right,y1:y(v),y2:y(v),stroke:'#ccd9d6'});el('text',{x:4,y:y(v)+4,'font-size':13},fmt.format(v));});
   [...syms,'期初等权'].forEach((s,j)=>{
     const mean=j===syms.length, color=mean?'#152a26':colors[j];
     el('polyline',{points:points.map((p,i)=>x(i)+','+y(mean?p.mean:p.values[j])).join(' '),fill:'none',stroke:color,'stroke-width':2,'stroke-dasharray':mean?'6 4':'none'});
     const item=document.createElement('span'); item.style.color=color;item.textContent=s+' '+pct((mean?last.mean:last.values[j])-100);by('legend').append(item);
   });
-  el('text',{x:60,y:267,'font-size':13},first.date);el('text',{x:690,y:267,'text-anchor':'end','font-size':13},last.date);
+  el('text',{x:60,y:267,'font-size':13},first.date);el('text',{x:right,y:267,'text-anchor':'end','font-size':13},last.date);
 }
+window.addEventListener('resize',()=>{if(rows.length)draw();});
 by('period').onchange=draw;by('symbols').onchange=draw;
-by('file').onchange=async e=>{
-  const id=++revision,f=e.target.files[0];rows=[];by('rows').replaceChildren();by('symbols').replaceChildren();draw();
-  if(!f){by('notice').textContent='尚未导入数据。';return;}
+async function loadDaily(file,example=false){
+  const id=++revision;
+  rows=[];by('rows').replaceChildren();by('symbols').replaceChildren();draw();
+  by('example').hidden=true;by('example-cards').replaceChildren();by('example-input').textContent='';
+  if(!example&&!file){by('notice').textContent='尚未导入数据。';return;}
+  by('notice').textContent='正在读取日线…';
   try{
-    if(f.size>4_000_000)throw Error('文件上限为 4 MB');
-    const parsed=Market.parse(await f.text());if(id!==revision)return;rows=parsed;
+    if(file?.size>4_000_000)throw Error('文件上限为 4 MB');
+    const parsed=Market.parse(example?Market.exampleCsv:await file.text());if(id!==revision)return;rows=parsed;
     const groups=new Map();
     for(const r of rows){if(!groups.has(r.symbol))groups.set(r.symbol,[]);groups.get(r.symbol).push(r);}
     [...groups.keys()].sort().forEach((s,i)=>{
       const g=groups.get(s),a=g.at(-1),b=g.at(-2),tr=by('rows').insertRow();
-      [s,a.date,fmt.format(a.close),b?pct((a.close/b.close-1)*100):'—',b?.date??'—',fmt.format(a.volume)].forEach(v=>tr.insertCell().textContent=v);
+      [s,a.date,fmt.format(a.close),b?pct((a.close/b.close-1)*100):'—',b?.date??'—',fmt.format(a.volume)].forEach((v,i)=>{
+        const cell=tr.insertCell();
+        cell.dataset.name=by('daily').tHead.rows[0].cells[i].textContent;
+        cell.textContent=v;
+      });
       const l=document.createElement('label'), input=document.createElement('input');
       input.type='checkbox';input.checked=i<Math.min(4,groups.size);input.value=s;l.append(input,' '+s);by('symbols').append(l);
     });
-    by('notice').textContent=f.name+' · '+rows.length+' 条 · 最晚观测日 '+rows.at(-1).date+'（非实时）';draw();
+    by('notice').textContent=(example?'虚构日线':file.name)+' · '+rows.length+' 条 · 最晚观测日 '+rows.at(-1).date+'（非实时）';draw();
+    if(example)showExample(groups.get('DEMOA'));
   }catch(err){if(id===revision)by('notice').textContent='未加载：'+err.message;}
-};
+}
+by('file').onchange=e=>loadDaily(e.target.files[0]);
+by('try').onclick=()=>{by('file').value='';loadDaily(null,true);};
 </script>
 </html>

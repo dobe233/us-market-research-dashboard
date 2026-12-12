@@ -39,6 +39,16 @@
       return {date, values, mean};
     });
   }
-  if (typeof module !== 'undefined') module.exports = {parse, compare};
-  else root.Market = {parse, compare};
+  // Synthetic observations only. DEMOB deliberately skips the second day.
+  const exampleCsv = `date,symbol,close,volume
+2026-01-05,DEMOA,100,820
+2026-01-05,DEMOB,100,530
+2026-01-06,DEMOA,95,920
+2026-01-07,DEMOA,110,1080
+2026-01-07,DEMOB,92,640
+2026-01-08,DEMOA,105,970
+2026-01-08,DEMOB,95,590`;
+  const api = {parse, compare, exampleCsv};
+  if (typeof module !== 'undefined') module.exports = api;
+  else root.Market = api;
 })(globalThis);
